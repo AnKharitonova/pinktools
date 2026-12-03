@@ -138,7 +138,7 @@ function extractArticles(raw) {
 
 function extractArticleList() {
   const articles = extractArticles(input.value);
-  output.value = articles.join('\n');
+  output.value = articles.join(',');
   outputCount.textContent = `${articles.length} ${pluralize(articles.length)}`;
   copyStatus.textContent = articles.length ? '' : 'Артикулы не найдены';
 }
