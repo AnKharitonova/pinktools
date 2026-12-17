@@ -209,3 +209,15 @@ body.modal-open { overflow: hidden; }
   .modal-footer { justify-content: space-between; }
   .modal-footer .convert-button { flex: 1; }
 }
+
+
+/* Финальная настройка палитры и собственных разделителей */
+button { -webkit-appearance: none; appearance: none; }
+.theme-toggle { background: var(--pink-100) !important; border: 1px solid var(--pink-300) !important; color: var(--pink-700) !important; }
+.theme-options { display: grid !important; }
+.theme-options[hidden] { display: none !important; }
+.theme-option { background: var(--pink-50) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; }
+.theme-option:hover, .theme-option[aria-pressed="true"] { background: var(--pink-100) !important; border-color: var(--pink-300) !important; color: var(--pink-700) !important; }
+.delimiter-btn { background: var(--pink-50) !important; border-color: var(--pink-200) !important; color: var(--pink-700) !important; }
+.delimiter-btn:hover, .delimiter-btn.active { background: var(--pink-100) !important; border-color: var(--pink-300) !important; color: var(--pink-700) !important; }
+.custom-delimiter { display: block; width: min(100%, 420px); min-height: 40px; background: var(--pink-50) !important; border-color: var(--pink-200) !important; color: var(--ink) !important; }
