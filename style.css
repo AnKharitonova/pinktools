@@ -174,3 +174,9 @@ body.modal-open { overflow: hidden; }
   .modal-footer { justify-content: space-between; }
   .modal-footer .convert-button { flex: 1; }
 }
+
+/* Не даём стилям grid переопределять скрытие вкладок. */
+.workspace[hidden],
+.links-workspace[hidden] {
+  display: none !important;
+}
