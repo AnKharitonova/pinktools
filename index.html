@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <!-- SheetJS загружает только библиотеку для чтения Excel. Сам файл остаётся в браузере. -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
   <main class="page">
@@ -33,10 +35,10 @@
 
     <nav class="tool-tabs" aria-label="Инструменты">
       <button class="tool-tab active" type="button" data-mode="lists" aria-pressed="true">Преобразователь списков</button>
-      <button class="tool-tab" type="button" data-mode="articles" aria-pressed="false">Извлечение артикулов</button>
+      <button class="tool-tab" type="button" data-mode="links" aria-pressed="false">Файл привязок</button>
     </nav>
 
-    <section class="workspace" aria-label="Рабочая область">
+    <section class="workspace" id="textWorkspace" aria-label="Рабочая область">
       <div class="panel input-panel">
         <div class="panel-heading">
           <label for="inputText">Входные данные</label>
@@ -55,7 +57,7 @@
           <label for="outputText">Результат</label>
           <span class="output-count" id="outputCount">—</span>
         </div>
-        <textarea id="outputText" placeholder="Здесь появится результат…" spellcheck="false" readonly wrap="soft"></textarea>
+        <textarea id="outputText" placeholder="Здесь появится результат…" spellcheck="false" readonly></textarea>
         <div class="output-actions">
           <button class="copy-button" id="copyOutput" type="button"><span>▣</span> Копировать результат</button>
           <span class="copy-status" id="copyStatus" role="status"></span>
@@ -68,6 +70,7 @@
           <div class="group-title">Что сделать со списком</div>
           <div class="checks">
             <label class="check-row"><input type="checkbox" id="trim" checked><span class="checkmark"></span><span>Убрать пробелы по краям каждого значения</span></label>
+            <label class="check-row"><input type="checkbox" id="extractArticles"><span class="checkmark"></span><span>Извлекать артикулы из строк и путей</span></label>
             <label class="check-row"><input type="checkbox" id="dedupe"><span class="checkmark"></span><span>Удалить повторяющиеся значения</span></label>
             <label class="check-row"><input type="checkbox" id="sort"><span class="checkmark"></span><span>Отсортировать по алфавиту</span></label>
           </div>
@@ -101,13 +104,66 @@
         </div>
       </div>
 
-      <div class="panel article-settings" id="articleSettings" hidden>
-        <div class="settings-title"><span class="settings-icon">✧</span> Извлечение артикулов</div>
-        <p class="article-description">Инструмент извлекает цифровые артикулы разной длины из имён файлов. Первая цифра может быть любой. Суффиксы, даты, расширения и папки игнорируются. Повторы удаляются автоматически.</p>
-        <div class="article-example"><span>Например</span><code>80801025,-80800579,-80813075,-80801024_2.jpg</code><span class="example-arrow">↓</span><strong>80801025 · 80800579 · 80813075 · 80801024</strong></div>
+    </section>
+
+    <section class="links-workspace" id="linksWorkspace" hidden>
+      <div class="panel file-panel">
+        <div class="settings-title"><span class="settings-icon">✧</span> Генератор файла привязок</div>
+        <p class="article-description">Загрузи Excel с основными артикулами в первом столбце и подходящими артикулами в соседних столбцах. Каждая заполненная ячейка превратится в отдельную строку CSV.</p>
+        <label class="file-drop" id="fileDrop" for="linksFile">
+          <input id="linksFile" type="file" accept=".xlsx,.xls,.xlsm">
+          <span class="file-drop-icon" aria-hidden="true">⇧</span>
+          <strong id="fileDropTitle">Выбрать Excel-файл</strong>
+          <span id="fileDropHint">Или перетащи его сюда · XLSX, XLS, XLSM</span>
+        </label>
+        <div class="selected-file" id="selectedFile" hidden>
+          <span class="file-badge">XLS</span>
+          <div class="selected-file-copy"><strong id="selectedFileName"></strong><span id="selectedFileMeta"></span></div>
+          <button class="text-button" id="removeLinksFile" type="button">Убрать</button>
+        </div>
+        <div class="file-privacy"><span aria-hidden="true">♡</span> Файл обрабатывается в браузере и не отправляется на сервер.</div>
+        <div class="file-actions">
+          <button class="convert-button" id="openLinksSettings" type="button" disabled>Сформировать файл <span aria-hidden="true">→</span></button>
+          <span class="copy-status" id="linksStatus" role="status"></span>
+        </div>
+      </div>
+      <div class="panel file-help">
+        <div class="settings-title"><span class="settings-icon">✧</span> Как должен выглядеть исходник</div>
+        <div class="file-columns"><span>Артикул основного товара</span><span>Подходящий артикул 1</span><span>Подходящий артикул 2</span><span>…</span></div>
+        <p class="article-description">Первая строка — заголовки. В первом столбце — основной артикул, в остальных — связанные с ним артикулы. Пустые ячейки пропускаются.</p>
       </div>
     </section>
   </main>
+
+  <div class="modal-backdrop" id="linksModal" hidden>
+    <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="linksModalTitle">
+      <div class="modal-heading"><div><span class="eyebrow">PINK TOOLS</span><h2 id="linksModalTitle">Настройки <span>выгрузки</span></h2></div><button class="modal-close" id="closeLinksModal" type="button" aria-label="Закрыть">×</button></div>
+      <div class="modal-question">
+        <div class="group-title">1. Тип привязки</div>
+        <div class="modal-options">
+          <label class="format-option"><input type="radio" name="linkType" value="К этому товару подходит" checked><span>К этому товару подходит</span></label>
+          <label class="format-option"><input type="radio" name="linkType" value="Другой размер"><span>Другой размер</span></label>
+        </div>
+      </div>
+      <div class="modal-question">
+        <div class="group-title">2. Добавить pop up?</div>
+        <div class="modal-options modal-options-inline">
+          <label class="format-option"><input type="radio" name="popup" value="Нет" checked><span>Нет</span></label>
+          <label class="format-option"><input type="radio" name="popup" value="Да"><span>Да</span></label>
+        </div>
+      </div>
+      <div class="modal-question">
+        <div class="group-title">3. Действие</div>
+        <div class="modal-options modal-options-inline">
+          <label class="format-option"><input type="radio" name="linkAction" value="1" checked><span>Добавить (1)</span></label>
+          <label class="format-option"><input type="radio" name="linkAction" value="0"><span>Удалить (0)</span></label>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="text-button" id="cancelLinksModal" type="button">Отмена</button><button class="convert-button" id="downloadLinksCsv" type="button">Скачать CSV <span aria-hidden="true">↓</span></button></div>
+      <p class="modal-note">Формат выгрузки — CSV с разделителем ; и кодировкой Windows-1251, как в примере.</p>
+    </section>
+  </div>
+
   <script src="script.js"></script>
 </body>
 </html>
