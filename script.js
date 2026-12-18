@@ -42,6 +42,7 @@ const delimiterSettings = document.getElementById('delimiterSettings');
 const copyStatus = document.getElementById('copyStatus');
 const convertButton = document.getElementById('convert');
 const listSettings = document.getElementById('listSettings');
+const extractArticlesToggle = document.getElementById('extractArticles');
 const pageTitle = document.getElementById('pageTitle');
 const inputHint = document.getElementById('inputHint');
 const textWorkspace = document.getElementById('textWorkspace');
@@ -68,12 +69,39 @@ function pluralize(count) {
   return 'элементов';
 }
 function updateInputCount() {
-  const count = splitList(input.value).filter(item => item.trim() !== '').length;
+  const count = extractArticlesToggle.checked
+    ? input.value.split(/\r?\n/).filter(line => line.trim()).length
+    : splitList(input.value).filter(item => item.trim() !== '').length;
   inputCount.textContent = `${count} ${pluralize(count)}`;
 }
 
+function extractArticleFromLine(line) {
+  const cleanLine = line.trim().replace(/^['"]|['"]$/g, '');
+  if (!cleanLine) return null;
+  const fileName = cleanLine.split(/[\\/]/).pop() || cleanLine;
+  // Берём только цифры в начале имени файла. Суффиксы _1, _2, (1), пробел + (1)
+  // и расширение файла не становятся частью артикула.
+  const match = fileName.match(/^(\d+)(?=$|[_.\s(])/);
+  return match ? match[1] : null;
+}
+
 function convertList() {
-  let items = splitList(input.value);
+  let items;
+  if (extractArticlesToggle.checked) {
+    // В режиме извлечения делим только по строкам: двоеточие в C:\\ не должно
+    // разрывать Windows-пути на отдельные фрагменты.
+    const seen = new Set();
+    items = input.value.split(/\r?\n/)
+      .map(extractArticleFromLine)
+      .filter(article => {
+        if (!article || seen.has(article)) return false;
+        seen.add(article);
+        return true;
+      });
+  } else {
+    items = splitList(input.value);
+  }
+
   if (document.getElementById('trim').checked) items = items.map(value => value.trim());
   items = items.filter(value => value.trim() !== '');
   if (document.getElementById('dedupe').checked) {
@@ -93,54 +121,16 @@ function convertList() {
   }
   const format = getSelectedFormat();
   const customDelimiter = delimiterField.value;
-  const outputDelimiter = customDelimiter !== '' ? customDelimiter : (selectedDelimiter !== null ? selectedDelimiter : detectDelimiter(input.value));
+  const outputDelimiter = customDelimiter !== '' ? customDelimiter : (selectedDelimiter !== null ? selectedDelimiter : (extractArticlesToggle.checked ? ',' : detectDelimiter(input.value)));
   output.value = format === 'column' ? items.join('\n') : items.join(outputDelimiter);
   outputCount.textContent = `${items.length} ${pluralize(items.length)}`;
   copyStatus.textContent = '';
 }
-
-// Артикулы извлекаются из имени файла. Поддерживаем любую длину числового артикула.
-function extractArticles(raw) {
-  const found = [];
-  const seen = new Set();
-  const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  for (const line of lines) {
-    const cleanLine = line.replace(/^['"]|['"]$/g, '');
-    const fileName = cleanLine.split(/[\\/]/).pop() || cleanLine;
-    const nameWithoutExtension = fileName.replace(/\.[a-z0-9]{1,8}$/i, '');
-    const matches = nameWithoutExtension.match(/(?<!\d)\d+(?!\d)/g) || [];
-    for (const article of matches) {
-      if (!seen.has(article)) { seen.add(article); found.push(article); }
-    }
-  }
-  return found;
-}
-function extractArticleList() {
-  let articles = extractArticles(input.value);
-  if (document.getElementById('dedupe').checked) {
-    const seen = new Set();
-    articles = articles.filter(value => { if (seen.has(value)) return false; seen.add(value); return true; });
-  }
-  if (document.getElementById('sort').checked) articles.sort((a, b) => a.localeCompare(b, 'ru', { numeric: true }));
-  if (document.getElementById('wrapItems').checked) {
-    const prefix = document.getElementById('prefix').value;
-    const suffix = document.getElementById('suffix').value;
-    articles = articles.map(value => `${prefix}${value}${suffix}`);
-  }
-  const format = getSelectedFormat();
-  const customDelimiter = delimiterField.value;
-  const outputDelimiter = customDelimiter !== '' ? customDelimiter : (selectedDelimiter !== null ? selectedDelimiter : ',');
-  output.value = format === 'column' ? articles.join('\n') : articles.join(outputDelimiter);
-  outputCount.textContent = `${articles.length} ${pluralize(articles.length)}`;
-  copyStatus.textContent = articles.length ? '' : 'Артикулы не найдены';
-}
 function runAction() {
-  if (document.getElementById('extractArticles').checked) extractArticleList();
-  else convertList();
+  convertList();
 }
 
 function setMode(mode) {
-  currentMode = mode;
   const isLinks = mode === 'links';
   document.querySelectorAll('.tool-tab').forEach(tab => {
     const active = tab.dataset.mode === mode;
@@ -149,20 +139,9 @@ function setMode(mode) {
   });
   textWorkspace.hidden = isLinks;
   linksWorkspace.hidden = !isLinks;
-  if (isLinks) {
-    pageTitle.innerHTML = 'Генератор <span>файла привязок</span>';
-    return;
-  }
-  listSettings.hidden = false;
-  pageTitle.innerHTML = 'Преобразователь <span>списков</span>';
-  input.placeholder = 'Вставь список строкой или столбиком…';
-  inputHint.textContent = 'Формат определится автоматически';
-  convertButton.innerHTML = 'Преобразовать <span aria-hidden="true">→</span>';
-  output.placeholder = 'Здесь появится результат…';
-  output.value = '';
-  outputCount.textContent = '—';
-  copyStatus.textContent = '';
-  updateInputCount();
+  pageTitle.innerHTML = isLinks
+    ? 'Генератор <span>файла привязок</span>'
+    : 'Преобразователь <span>списков</span>';
 }
 
 document.querySelectorAll('.tool-tab').forEach(tab => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
@@ -193,6 +172,7 @@ document.querySelectorAll('input[name="format"]').forEach(radio => radio.addEven
   delimiterSettings.style.pointerEvents = enabled ? 'auto' : 'none';
 }));
 input.addEventListener('input', () => { updateInputCount(); copyStatus.textContent = ''; });
+extractArticlesToggle.addEventListener('change', updateInputCount);
 convertButton.addEventListener('click', runAction);
 document.getElementById('clearInput').addEventListener('click', () => {
   input.value = ''; output.value = '';

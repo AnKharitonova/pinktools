@@ -33,10 +33,7 @@ button, textarea, input { font: inherit; }button { cursor: pointer; }
 .intro h2 { margin: 0; font: 700 42px/1.15 'Playfair Display', serif; letter-spacing: -.8px; color: var(--ink); }
 .intro h2 span { color: var(--pink-500); }
 .intro p { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "input output" "settings settings"; gap: 18px; align-items: stretch; }
-.input-panel { grid-area: input; }
-.output-panel { grid-area: output; }
-.settings-panel { grid-area: settings; }
+.workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: stretch; }
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 20px; }
 .input-panel, .output-panel { min-height: 310px; display: flex; flex-direction: column; }
 .panel-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
@@ -96,7 +93,7 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
   .intro { padding: 28px 0 20px; }
   .intro h2 { font-size: 34px; }
   .intro p { font-size: 12px; line-height: 1.5; }
-  .workspace { grid-template-columns: 1fr; grid-template-areas: "input" "output" "settings"; gap: 13px; }
+  .workspace { grid-template-columns: 1fr; gap: 13px; }
   .panel { padding: 16px; border-radius: 17px; }
   .input-panel, .output-panel { min-height: 260px; }
   textarea { min-height: 170px; font-size: 13px; }
@@ -156,38 +153,6 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 .modal-note { margin: 14px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 body.modal-open { overflow: hidden; }
 
-
-/* Восстановленные элементы интерфейса */
-.theme-picker { position: relative; margin-left: auto; }
-.theme-toggle { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 8px 13px; background: var(--paper); color: var(--pink-700); font-size: 12px; font-weight: 700; box-shadow: 0 4px 12px rgba(177,108,145,.06); }
-.theme-dot { width: 15px; height: 15px; border-radius: 50%; background: #e9b4cc; border: 2px solid rgba(255,255,255,.9); box-shadow: 0 0 0 1px var(--line); }
-.theme-options { position: absolute; z-index: 15; top: calc(100% + 9px); right: 0; display: grid; gap: 5px; min-width: 165px; padding: 8px; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); box-shadow: 0 12px 30px rgba(100,65,83,.14); }
-.theme-option { display: flex; align-items: center; gap: 9px; width: 100%; border: 1px solid transparent; border-radius: 9px; padding: 8px 10px; background: transparent; color: var(--ink); text-align: left; font-size: 11px; }
-.theme-option:hover, .theme-option[aria-pressed="true"] { background: var(--pink-50); border-color: var(--line); }
-.theme-option span { width: 15px; height: 15px; flex: 0 0 15px; border-radius: 50%; background: var(--swatch); border: 1px solid rgba(90,70,80,.12); }
-.input-panel .convert-button { margin-top: 15px; }
-.input-panel textarea { min-height: 170px; }
-.output-panel textarea { min-height: 200px; }
-.wrapping-settings { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-.wrap-toggle { margin-bottom: 12px; }
-.wrap-fields { display: none; align-items: end; gap: 10px; flex-wrap: wrap; padding-left: 28px; }
-.wrap-fields.visible { display: flex; }
-.wrap-fields label { display: grid; gap: 6px; color: #816878; font-size: 11px; font-weight: 700; }
-.wrap-fields input { width: 100px; border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; outline: none; color: var(--ink); background: var(--pink-50); }
-.wrap-fields input:focus { border-color: var(--pink-300); box-shadow: 0 0 0 3px var(--pink-50); }
-.wrap-example { color: var(--muted); font-size: 10px; align-self: center; }
-.optional-label { color: var(--muted); font-size: 10px; font-weight: 500; margin-left: 5px; }
-.custom-delimiter-label { display: block; margin-bottom: 7px; }
-.custom-delimiter { display: block; width: min(100%, 420px); }
-.delimiter-presets { margin-bottom: 12px; }
-.format-options { display: flex; gap: 8px; margin-bottom: 16px; }
-.setting-group { border-top: 1px solid var(--line); padding-top: 17px; }
-@media (max-width: 700px) {
-  .theme-options { right: 0; }
-  .input-panel textarea, .output-panel textarea { min-height: 170px; }
-  .wrap-fields { padding-left: 0; }
-}
-
 /* Цветовые темы */
 :root[data-theme="vanilla"] { --bg:#fffdf5; --paper:#fffefa; --pink-50:#fffbed; --pink-100:#f8f0cf; --pink-200:#eee0a9; --pink-300:#dfcd82; --pink-400:#c7ae5e; --pink-500:#aa9147; --pink-700:#79652f; --ink:#5f563e; --muted:#a99b73; --line:#eee5c8; }
 :root[data-theme="pistachio"] { --bg:#f8fbf3; --paper:#fefff9; --pink-50:#f4f8eb; --pink-100:#e7efd7; --pink-200:#d3e2b6; --pink-300:#b9d09a; --pink-400:#94b66f; --pink-500:#769b53; --pink-700:#526f39; --ink:#4e5b43; --muted:#91a17f; --line:#e1e9d4; }
@@ -209,15 +174,3 @@ body.modal-open { overflow: hidden; }
   .modal-footer { justify-content: space-between; }
   .modal-footer .convert-button { flex: 1; }
 }
-
-
-/* Финальная настройка палитры и собственных разделителей */
-button { -webkit-appearance: none; appearance: none; }
-.theme-toggle { background: var(--pink-100) !important; border: 1px solid var(--pink-300) !important; color: var(--pink-700) !important; }
-.theme-options { display: grid !important; }
-.theme-options[hidden] { display: none !important; }
-.theme-option { background: var(--pink-50) !important; border: 1px solid var(--line) !important; color: var(--ink) !important; }
-.theme-option:hover, .theme-option[aria-pressed="true"] { background: var(--pink-100) !important; border-color: var(--pink-300) !important; color: var(--pink-700) !important; }
-.delimiter-btn { background: var(--pink-50) !important; border-color: var(--pink-200) !important; color: var(--pink-700) !important; }
-.delimiter-btn:hover, .delimiter-btn.active { background: var(--pink-100) !important; border-color: var(--pink-300) !important; color: var(--pink-700) !important; }
-.custom-delimiter { display: block; width: min(100%, 420px); min-height: 40px; background: var(--pink-50) !important; border-color: var(--pink-200) !important; color: var(--ink) !important; }
